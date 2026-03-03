@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>💌 Cottage Letter Lab</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- ----------  FONTS  ---------- -->
+  <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Caveat:wght@600&family=Quicksand:wght@400&family=Orbitron:wght@400&family=Merriweather:wght@400&family=Playfair+Display:wght+400&family=Dancing+Script:wght+700&family=Shadows+Into+Light:wght+400&family=Rock+Salt:wght+400&family=Courier+Prime:wght+400&family=VT323:wght+400&display=swap" rel="stylesheet">
+  <!-- ----------  LIBS  ---------- -->
+  <script src="https://cdn.skypack.dev/jspdf"></script>
+  <script src="https://cdn.skypack.dev/html2canvas"></script>
+
+  <style>
+    :root{--bg:#f5f1eb;--card:#ffffff;--ink:#4a4a48;--muted:#a8a29e;--accent:#b9314f;--radius:24px;--font:'Kalam',cursive;--shadow:0 8px 24px rgba(0,0,0,.06);--transition:.25s ease;}
+    [data-dark="true"]{--bg:#2a2a28;--card:#3c3c3a;--ink:#e5e5e3;--muted:#a8a29e;--accent:#d34a5c;}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.6}
+
+    /* ----------  AUTH PAGES  ---------- */
+    .auth{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:2rem}
+    .authCard{width:320px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:2rem;text-align:center}
+    .authCard h2{margin-bottom:1rem;color:var(--accent)}
+    .authCard input{width:100%;padding:.75rem 1rem;margin:.5rem 0;border:2px dashed var(--accent);border-radius:var(--radius);background:transparent;font-family:var(--font)}
+    .authCard .btn{width:100%;margin-top:1rem}
+    .authCard p{margin-top:1rem;font-size:.9rem}
+    .authCard a{color:var(--accent);cursor:pointer;text-decoration:underline}
+
+    /* ----------  MAIN APP  ---------- */
+    .top-bar{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;background:var(--card);box-shadow:var(--shadow)}
+    .top-bar h1{font-size:1.5rem;font-weight:700;color:var(--accent)}
+    .controls button{background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--muted);transition:var(--transition)}
+    .controls button:hover{color:var(--accent);transform:scale(1.1)}
+    .tray{display:flex;flex-wrap:wrap;gap:.75rem;padding:1rem 2rem}
+    .tray .card{flex:0 0 100px;text-align:center;padding:.75rem;border-radius:var(--radius);background:var(--card);cursor:pointer;transition:var(--transition);box-shadow:var(--shadow)}
+    .tray .card:hover{transform:translateY(-3px)}
+    .tray .card.active{box-shadow:0 0 0 3px var(--accent)}
+    .composer{padding:2rem;max-width:900px;margin:auto}
+    .address-line{display:flex;gap:1rem;margin-bottom:1rem}
+    .address-line input{flex:1;padding:.75rem 1rem;border:2px dashed var(--accent);border-radius:var(--radius);background:transparent;font-family:var(--font)}
+    .paper{min-height:400px;border-radius:var(--radius);padding:2rem;background:var(--card);box-shadow:var(--shadow);line-height:2.4em;background-image:linear-gradient(to bottom,transparent 1.9em,rgba(0,0,0,.05) 2em);background-size:100% 2.4em;transition:var(--transition)}
+    .meta-bar{display:flex;justify-content:space-between;align-items:center;margin-top:.5rem;font-size:.9rem;color:var(--muted)}
+    .action-bar{display:flex;gap:1rem;margin-top:1.5rem}
+    .btn{padding:.6rem 1.2rem;border:none;border-radius:var(--radius);background:var(--accent);color:#fff;font-family:var(--font);cursor:pointer;transition:var(--transition)}
+    .btn:hover{transform:scale(1.05)}
+    .drawer{padding:2rem;max-width:900px;margin:auto}
+    table{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+    th{padding:1rem;text-align:left;font-weight:700;font-size:.9rem;color:var(--muted);border-bottom:1px solid var(--muted)}
+    td{padding:1rem;font-size:.95rem;border-bottom:1px solid rgba(0,0,0,.05)}
+    tr:hover{background:rgba(0,0,0,.02)}
+    td.actions{text-align:right}
+    td.actions button{background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--muted);margin-left:.5rem;transition:var(--transition)}
+    td.actions button:hover{color:var(--accent)}
+    .seal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);font-size:4rem;pointer-events:none;z-index:10}
+    .seal.show{animation:stamp .6s cubic-bezier(.175,.885,.32,1.275)}
+    @keyframes stamp{0%{transform:translate(-50%,-50%) scale(0) rotate(0)}50%{transform:translate(-50%,-50%) scale(1.2) rotate(10deg)}100%{transform:translate(-50%,-50%) scale(1) rotate(-5deg)}}
+    dialog{border:none;border-radius:var(--radius);padding:2rem;background:var(--card);color:var(--ink);max-width:400px}
+    dialog::backdrop{background:rgba(0,0,0,.3)}
+    dialog h3{margin-top:0}
+    dialog label{display:block;margin:.8rem 0;font-size:.95rem}
+    dialog input[type=checkbox]{margin-right:.5rem}
+    dialog button{margin-top:1rem;padding:.5rem 1rem;border:none;border-radius:var(--radius);background:var(--accent);color:#fff;cursor:pointer}
+    @media print{
+      .top-bar,.tray,.action-bar,.drawer,dialog,#seal{display:none}
+      .paper{box-shadow:none;border:1px solid #ddd}
+    }
+
+    /* 30 themes (shortened) */
+    [data-theme="floral"]   .paper{background:linear-gradient(135deg,#ffe5f1 0%,#fff0f5 100%);font-family:'Dancing Script',cursive;border:2px dashed #ffb6c1;color:#4a4a48;}
+    [data-theme="space"]    .paper{background:linear-gradient(135deg,#0f0c29 0%,#302b63 50%,#24243e 100%);font-family:'Orbitron',sans-serif;border:2px dotted #a2d2ff;color:#e0e0ff;}
+    [data-theme="bakery"]   .paper{background:linear-gradient(135deg,#fff5e6 0%,#ffeedd 100%);font-family:'Merriweather',serif;border:2px wavy #f8c291;color:#5a4a3a;}
+    [data-theme="ocean"]    .paper{background:linear-gradient(135deg,#1e3c72 0%,#2a5298 50%,#7e8ba3 100%);font-family:'Quicksand',sans-serif;border:2px solid #7bdff2;color:#e0f7ff;}
+    [data-theme="sakura"]   .paper{background:linear-gradient(135deg,#ffeef5 0%,#fff0f8 100%);font-family:'Caveat',cursive;border:2px double #ffb3d9;color:#6a4a6a;}
+    [data-theme="meadow"]   .paper{background:linear-gradient(135deg,#134e5e 0%,#71b280 100%);font-family:'Kalam',cursive;border:2px groove #a8e6cf;color:#f0ffe6;}
+    [data-theme="sunset"]   .paper{background:linear-gradient(135deg,#ff6b6b 0%,#ee5a24 50%,#feca57 100%);font-family:'Playfair Display',serif;border:2px dashed #e5989b;color:#fff;}
+    [data-theme="forest"]   .paper{background:linear-gradient(135deg,#0d2c0a 0%,#1a4d1a 50%,#2d6a2d 100%);font-family:'Shadows Into Light',cursive;border:2px dotted #7a9485;color:#e8f5e8;}
+    [data-theme="cottage"]  .paper{background:linear-gradient(135deg,#8b4513 0%,#a0522d 50%,#d2b48c 100%);font-family:'Merriweather',serif;border:2px wavy #d4a373;color:#fff8e1;}
+    [data-theme="harvest"]  .paper{background:linear-gradient(135deg,#8b4513 0%,#cd853f 50%,#daa520 100%);font-family:'Caveat',cursive;border:2px solid #cb997e;color:#fff;}
+    [data-theme="snow"]     .paper{background:linear-gradient(135deg,#e6f3ff 0%,#f0f8ff 50%,#ffffff 100%);font-family:'Kalam',cursive;border:2px double #adb5bd;color:#2c3e50;}
+    [data-theme="clay"]     .paper{background:linear-gradient(135deg,#8b4513 0%,#cd853f 100%);font-family:'Quicksand',sans-serif;border:2px groove #bc6c25;color:#fff;}
+    [data-theme="neon"]     .paper{background:linear-gradient(135deg,#ff006e 0%,#8338ec 100%);font-family:'Orbitron',sans-serif;border:2px solid #ffbe0b;color:#fff;text-shadow:0 0 5px #ff006e;}
+    [data-theme="retro"]    .paper{background:linear-gradient(135deg,#f72585 0%,#4361ee 100%);font-family:'Kalam',cursive;border:2px dashed #4cc9f0;color:#fff;}
+    [data-theme="matrix"]   .paper{background:linear-gradient(135deg,#000000 0%,#003300 50%,#004d00 100%);font-family:'Courier Prime',monospace;border:2px dotted #00ff00;color:#00ff00;text-shadow:0 0 3px #00ff00;}
+    [data-theme="vapor"]    .paper{background:linear-gradient(135deg,#ffafcc 0%,#cdb4db 50%,#ffc8dd 100%);font-family:'Caveat',cursive;border:2px wavy #ffc8dd;color:#fff;}
+    [data-theme="pastel"]   .paper{background:linear-gradient(135deg,#ffd6ff 0%,#e7c6ff 50%,#c8b6ff 100%);font-family:'Quicksand',sans-serif;border:2px solid #c8b6ff;color:#4a4a48;}
+    [data-theme="cloud"]    .paper{background:linear-gradient(135deg,#87ceeb 0%,#b0e0e6 50%,#e0e0ff 100%);font-family:'Kalam',cursive;border:2px double #b8c0ff;color:#2f4f4f;}
+    [data-theme="cotton"]   .paper{background:linear-gradient(135deg,#faf0e6 0%,#f5f5dc 50%,#dcdcdc 100%);font-family:'Merriweather',serif;border:2px groove #dcdcdc;color:#5a5a5a;}
+    [data-theme="terra"]    .paper{background:linear-gradient(135deg,#8b4513 0%,#a0522d 50%,#d2b48c 100%);font-family:'Caveat',cursive;border:2px dashed #8b5a3c;color:#fff;}
+    [data-theme="moss"]     .paper{background:linear-gradient(135deg,#2d5016 0%,#3e6b1f 50%,#4f7942 100%);font-family:'Kalam',cursive;border:2px dotted #bc6c25;color:#f5f5dc;}
+    [data-theme="stone"]    .paper{background:linear-gradient(135deg,#2c3e50 0%,#34495e 50%,#7f8c8d 100%);font-family:'Quicksand',sans-serif;border:2px solid #adb5bd;color:#ecf0f1;}
+    [data-theme="dreamcore"] .paper{background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);font-family:'Dancing Script',cursive;border:2px double #c8a2ff;color:#e0d6ff;text-shadow:0 0 10px rgba(200,162,255,0.5);}
+    [data-theme="y2k"]       .paper{background:linear-gradient(135deg,#0f0f23 0%,#1a1a3a 50%,#252552 100%);font-family:'VT323',monospace;border:2px solid #a2d2ff;color:#e0f0ff;text-shadow:0 0 5px #a2d2ff;}
+    [data-theme="ai"]        .paper{background:linear-gradient(135deg,#001220 0%,#003459 50%,#007ea7 100%);font-family:'Courier Prime',monospace;border:2px dotted #00b4d8;color:#00ffff;text-shadow:0 0 3px #00ffff;}
+    [data-theme="rock"]      .paper{background:linear-gradient(135deg,#1a1a1a 0%,#3d0000 50%,#8b0000 100%);font-family:'Rock Salt',cursive;border:2px dashed #ff4444;color:#ffcccc;text-shadow:1px 1px 2px rgba(0,0,0,0.8);}
+    [data-theme="glitch"]    .paper{background:linear-gradient(135deg,#0d0221 0%,#1d1035 50%,#5e2d79 100%);font-family:'VT323',monospace;border:2px dashed #00ff00;color:#fff;text-shadow:2px 2px 0 #ff00ff, -2px -2px 0 #00ffff;animation:glitch 2s infinite;}
+    [data-theme="candy"]     .paper{background:linear-gradient(135deg,#ff006e 0%,#ff9a9e 50%,#fecfef 100%);font-family:'Dancing Script',cursive;border:2px wavy #ff1493;color:#fff;text-shadow:1px 1px 2px rgba(255,20,147,0.5);}
+    @keyframes glitch{0%,100%{text-shadow:2px 2px 0 #ff00ff, -2px -2px 0 #00ffff;}25%{text-shadow:-2px 2px 0 #ff00ff, 2px -2px 0 #00ffff;}50%{text-shadow:2px -2px 0 #ff00ff, -2px 2px 0 #00ffff;}75%{text-shadow:-2px -2px 0 #ff00ff, 2px 2px 0 #00ffff;}}
+
+    /* === TEXTAREA FIX === */
+    .paper textarea{background:transparent;color:inherit;font-family:inherit;font-size:1.1em;line-height:2.4em;width:100%;min-height:350px;border:none;resize:none;}
+  </style>
+</head>
+
+<body data-theme="floral" data-dark="false">
+
+<!-- ----------  AUTH PAGES  ---------- -->
+<section id="authPage" class="auth">
+  <div class="authCard">
+    <h2 id="authTitle">💌 Welcome to Cottage Letter Lab</h2>
+    <input id="authUser" placeholder="Pick a cute username" maxlength="20" />
+    <input id="authPass" type="password" placeholder="Secret password" maxlength="30" />
+    <button id="authBtn" class="btn">Sign Up & Enter</button>
+    <p id="authToggle">Already have a cottage key? <a id="authLink">Log in</a></p>
+  </div>
+</section>
+
+<!-- ----------  MAIN APP (hidden until login)  ---------- -->
+<main id="app" style="display:none">
+
+  <header class="top-bar">
+    <h1>🌿 Cottage Letter Lab</h1>
+    <div class="controls">
+      <button id="toggleDark" aria-label="toggle dark mode">🌙</button>
+      <button id="openSettings" aria-label="settings">⚙️</button>
+      <button id="logOutBtn" aria-label="log out">🚪</button>
+    </div>
+  </header>
+
+  <!-- Cute splash -->
+  <section id="splash" style="text-align:center;padding:3rem 1rem">
+    <h2>✨ You’re in! Let’s write something lovely.</h2>
+    <p>Pick stationery below, craft your letter, then send it with love.</p>
+    <button class="btn" onclick="hideSplash()">Start writing</button>
+  </section>
+
+  <!-- 30-theme tray -->
+  <section id="stationeryTray" class="tray" style="display:none"></section>
+
+  <!-- Composer -->
+  <section id="composer" class="composer" style="display:none">
+    <div class="address-line">
+      <input id="toInput" placeholder="To …" maxlength="50" />
+      <input id="fromInput" placeholder="From …" maxlength="50" />
+    </div>
+    <div id="paper" class="paper floral">
+      <textarea id="letterBody" maxlength="500" placeholder="Dear …"></textarea>
+    </div>
+    <div class="meta-bar">
+      <span id="charCount">0 / 500</span>
+      <span id="autoSaveBadge" class="badge">💾 auto-saved</span>
+    </div>
+    <div class="action-bar">
+      <button id="sendBtn" class="btn">Send with love</button>
+      <button id="saveBtn" class="btn">Save draft</button>
+      <button id="pdfBtn" class="btn">Export PDF</button>
+    </div>
+  </section>
+
+  <!-- Drawer -->
+  <section id="drawer" class="drawer">
+    <h2>Letter Drawer</h2>
+    <table id="letterTable">
+      <thead><tr><th>Date</th><th>To</th><th>From</th><th style="width:100px">Actions</th></tr></thead>
+      <tbody id="cards"></tbody>
+    </table>
+  </section>
+</main>
+
+<!-- ----------  SETTINGS  ---------- -->
+<dialog id="settingsDlg">
+  <form method="dialog">
+    <h3>Settings</h3>
+    <label>Font size<input type="range" id="fontSize" min="14" max="22" value="18" /></label>
+    <label><input type="checkbox" id="soundToggle" checked /> Enable sounds</label>
+    <label><input type="checkbox" id="autoSaveToggle" checked /> Auto-save while typing</label>
+    <button value="close">Close</button>
+  </form>
+</dialog>
+
+<!-- ----------  SEAL  ---------- -->
+<div id="seal" class="seal">✨</div>
+
+<script>
+/* ----------  CONFIG  ---------- */
+const STORAGE_KEY = 'letterLab';
+const USER_KEY     = 'cottageUser';
+// Stores the registered username/password used for login checks + autofill.
+const CREDENTIALS_KEY = 'cottageCredentials';
+const MAX_CHARS    = 500;
+const THEMES       = [
+  'floral','space','bakery','ocean','sakura','meadow',
+  'sunset','forest','cottage','harvest','snow','clay',
+  'neon','retro','matrix','vapor',
+  'pastel','cloud','cotton',
+  'terra','moss','stone',
+  'dreamcore','y2k','ai','rock','glitch','candy'
+];
+
+/* ----------  SOUNDS  ---------- */
+const SOUND = {
+  clack: new Audio('data:audio/mp3;base64,//OExAAAAAAAAAAAAFhpbmcAAAAPAAAAAwAAEXgAAAQEBAgICAwMDBAYGBgcHBwgICAgKCgoLDQ0NDhISEhMbGxsfHx8jIyUnJycrKysvLy8zMzM3Nzc7Ozs/Pz9DQ0NHR0dLS0tPT09TU1NXV1dbW1tfX19nZ2dvb29zc3N3d3d7e3t/f3+Dg4OPj4+Tk5OXl5efn5+np6evr6+zs7O7u7u/v7/Dw8PLy8vT09Pb29vj4+Pr6+vz8/P7+/v///wAAAAA'),
+  bell:  new Audio('data:audio/mp3;base64,//OExAAAAAAAAAAAAFhpbmcAAAAPAAAAAwAAEXgAAAQEBAgICAwMDBAYGBgcHBwgICAgKCgoLDQ0NDhISEhMbGxsfHx8jIyUnJycrKysvLy8zMzM3Nzc7Ozs/Pz9DQ0NHR0dLS0tPT09TU1NXV1dbW1tfX19nZ2dvb29zc3N3d3d7e3t/f3+Dg4OPj4+Tk5OXl5efn5+np6evr6+zs7O7u7u/v7/Dw8PLy8vT09Pb29vj4+Pr6+vz8/P7+/v///wAAAAA')
+};
+
+/* ----------  STATE  ---------- */
+let state = {
+  dark: false,
+  soundOn: true,
+  autoSave: true,
+  fontSize: 18,
+  theme: 'floral',
+  user: null
+};
+
+/* ----------  ON LOAD  ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  loadSettings();
+  checkLogin();
+  attachEvents();
+  loadLetters();
+  updateFontSize();
+});
+
+/* ----------  AUTH  ---------- */
+function checkLogin() {
+  const user = localStorage.getItem(USER_KEY);
+  if (user) {
+    state.user = user;
+    showApp();
+  } else {
+    showAuth();
+  }
+}
+function showAuth() {
+  document.getElementById('authPage').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  // If signup details exist, switch to login and prefill fields for faster access.
+  const saved = JSON.parse(localStorage.getItem(CREDENTIALS_KEY) || 'null');
+  if (saved?.user && saved?.pass) {
+    setAuthMode('login');
+    document.getElementById('authUser').value = saved.user;
+    document.getElementById('authPass').value = saved.pass;
+  } else {
+    setAuthMode('sign');
+  }
+}
+function hideSplash() {
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('stationeryTray').style.display = 'flex';
+  document.getElementById('composer').style.display = 'block';
+}
+function logOut() {
+  localStorage.removeItem(USER_KEY);
+  location.reload();
+}
+
+/* ----------  EVENTS  ---------- */
+function attachEvents() {
+  const qs = sel => document.querySelector(sel);
+  qs('#toggleDark').addEventListener('click', toggleDark);
+  qs('#openSettings').addEventListener('click', () => qs('#settingsDlg').showModal());
+  qs('#logOutBtn').addEventListener('click', logOut);
+  qs('#fontSize').addEventListener('input', e => { state.fontSize = e.target.value; updateFontSize(); saveSettings(); });
+  qs('#soundToggle').addEventListener('change', e => { state.soundOn = e.target.checked; saveSettings(); });
+  qs('#autoSaveToggle').addEventListener('change', e => { state.autoSave = e.target.checked; saveSettings(); });
+  qs('#letterBody').addEventListener('input', handleInput);
+  qs('#sendBtn').addEventListener('click', sendLetter);
+  qs('#saveBtn').addEventListener('click', saveDraft);
+  qs('#pdfBtn').addEventListener('click', exportPDFThemed);
+
+  /* auth */
+  qs('#authBtn').addEventListener('click', handleAuth);
+  qs('#authLink').addEventListener('click', toggleAuthMode);
+}
+
+/* ----------  AUTH LOGIC  ---------- */
+let authMode = 'sign'; // 'sign' or 'login'
+function setAuthMode(mode) {
+  /*
+    AUTH UI EXPLANATION (lines around 278-292):
+    - This function updates the page to match the current auth mode.
+    - If mode is "sign", the title/button/link show signup text.
+    - If mode is "login", the title/button/link show login text.
+    - toggleAuthMode() flips between "sign" and "login" by calling setAuthMode().
+    - handleAuth() then reads username/password and blocks empty inputs before signup/login logic continues.
+  */
+  authMode = mode;
+  document.getElementById('authTitle').textContent = authMode === 'sign' ? 'Create a cottage key' : 'Welcome back';
+  document.getElementById('authBtn').textContent = authMode === 'sign' ? 'Sign Up & Continue' : 'Log In';
+  document.getElementById('authToggle').innerHTML = authMode === 'sign' ? 'Already have a key? <a id="authLink">Log in</a>' : 'Need a key? <a id="authLink">Sign up</a>';
+  document.getElementById('authLink').addEventListener('click', toggleAuthMode);
+}
+function toggleAuthMode() {
+  setAuthMode(authMode === 'sign' ? 'login' : 'sign');
+}
+function handleAuth() {
+  const user = document.getElementById('authUser').value.trim();
+  const pass = document.getElementById('authPass').value.trim();
+  if (!user || !pass) return toast('Please fill both fields');
+  if (authMode === 'sign') {
+    // Signup now saves credentials, then sends user to login (does not auto-enter app).
+    localStorage.setItem(CREDENTIALS_KEY, JSON.stringify({ user, pass }));
+    toast('Cottage key created! Please log in.');
+    setAuthMode('login');
+    document.getElementById('authUser').value = user;
+    document.getElementById('authPass').value = pass;
+    return;
+  } else {
+    // Login compares typed values with the saved signup credentials.
+    const saved = JSON.parse(localStorage.getItem(CREDENTIALS_KEY) || 'null');
+    if (!saved || saved.user !== user || saved.pass !== pass) return toast('Wrong details - try again or sign up');
+    // Successful login starts a user session.
+    localStorage.setItem(USER_KEY, user);
+    toast('Welcome back!');
+  }
+  state.user = user;
+  showApp();
+}
+function showApp() {
+  document.getElementById('authPage').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  renderTray();
+  toast(`Hello, ${state.user}! 💕`);
+}
+
+/* ----------  THEME  ---------- */
+function renderTray() {
+  const qs = sel => document.querySelector(sel);
+  const tray = qs('#stationeryTray');
+  tray.innerHTML = THEMES.map(t => `
+    <div class="card ${t === state.theme ? 'active' : ''}" data-theme="${t}">
+      <div class="paper-preview">${emoji(t)}</div>
+      <small>${t}</small>
+    </div>`).join('');
+  tray.querySelectorAll('.card').forEach(c => c.addEventListener('click', () => setTheme(c.dataset.theme)));
+}
+function setTheme(name) {
+  state.theme = name;
+  document.body.dataset.theme = name;
+  const qs = sel => document.querySelector(sel);
+  qs('#paper').className = `paper ${name}`;
+  saveSettings();
+  renderTray();
+}
+function emoji(t) {
+  const map = {
+    floral:'🌸',space:'🌙',bakery:'🧁',ocean:'🐠',sakura:'🌺',meadow:'🦋',
+    sunset:'🌅',forest:'🌲',cottage:'🏡',harvest:'🌾',snow:'❄️',clay:'🏺',
+    neon:'💡',retro:'📼',matrix:'🕶️',vapor:'🌈',
+    pastel:'🍬',cloud:'☁️',cotton:'🤍',
+    terra:'🏜️',moss:'🌿',stone:'🪨',
+    dreamcore:'🌀',y2k:'💿',ai:'🤖',rock:'🎸',glitch:'⚡',candy:'🍭'
+  };
+  return map[t] || '💌';
+}
+
+/* ----------  INPUT  ---------- */
+function handleInput() {
+  const qs = sel => document.querySelector(sel);
+  const len = qs('#letterBody').value.length;
+  qs('#charCount').textContent = `${len} / ${MAX_CHARS}`;
+  if (state.autoSave) debounce(saveDraft, 600)();
+  play(SOUND.clack, 0.05);
+}
+
+/* ----------  SAVE / LOAD  ---------- */
+function saveDraft() {
+  const letter = buildLetter();
+  if (!letter.text.trim()) return;
+  let letters = getLetters();
+  const oneHourAgo = Date.now() - 3600000;
+  letters = letters.filter(l => l.id < oneHourAgo); // keep only sent/old
+  letters.unshift(letter);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(letters));
+  loadLetters();
+  toast('💾 auto-saved');
+}
+
+function loadLetters() {
+  const qs = sel => document.querySelector(sel);
+  const tbody = qs('#cards');
+  const letters = getLetters();
+  if (!letters.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted)">No letters yet… write one! ✨</td></tr>';
+    return;
+  }
+  tbody.innerHTML = letters.map(l => `
+    <tr onclick="readLetter(${l.id})">
+      <td>${l.date}</td>
+      <td>${l.to}</td>
+      <td>${l.from}</td>
+      <td class="actions">
+        <button onclick="event.stopPropagation();deleteLetter(${l.id})" title="Delete">🗑️</button>
+      </td>
+    </tr>`).join('');
+}
+
+function readLetter(id) {
+  const l = getLetters().find(x => x.id === id);
+  if (l) alert(`💌 Letter to ${l.to}\n\n${l.text}\n\nFrom, ${l.from} 💕`);
+}
+
+function deleteLetter(id) {
+  if (!confirm('Delete this letter?')) return;
+  const letters = getLetters().filter(x => x.id !== id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(letters));
+  loadLetters();
+  toast('🗑️ deleted');
+}
+
+/* ----------  SEND  ---------- */
+function sendLetter() {
+  const seal = document.getElementById('seal');
+  seal.classList.remove('show');
+  void seal.offsetWidth;
+  seal.classList.add('show');
+  play(SOUND.bell, 0.2);
+  setTimeout(() => {
+    saveDraft();
+    toast('✨ sent with love!');
+    const qs = sel => document.querySelector(sel);
+    qs('#letterBody').value = qs('#toInput').value = qs('#fromInput').value = '';
+    qs('#charCount').textContent = '0 / 500';
+  }, 600);
+}
+
+/* ----------  THEMED PDF EXPORT  ---------- */
+async function exportPDFThemed() {
+  toast('building themed PDF…');
+  const paper = document.getElementById('paper');
+  const canvas = await html2canvas(paper, { backgroundColor: null, scale: 3 });
+  const imgData = canvas.toDataURL('image/png');
+  const pdf = new jspdf.jsPDF({
+    orientation: 'portrait',
+    unit: 'px',
+    format: [canvas.width, canvas.height]
+  });
+  pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+  pdf.save('tiny-letter-themed.pdf');
+  toast('🖨️ themed PDF ready');
+}
+
+/* ----------  SETTINGS  ---------- */
+function loadSettings() {
+  const s = JSON.parse(localStorage.getItem('letterLabSettings') || '{}');
+  Object.assign(state, s);
+  document.body.dataset.dark = state.dark;
+  document.body.dataset.theme = state.theme;
+  const qs = sel => document.querySelector(sel);
+  qs('#fontSize').value = state.fontSize;
+  qs('#soundToggle').checked = state.soundOn;
+  qs('#autoSaveToggle').checked = state.autoSave;
+  qs('#toggleDark').textContent = state.dark ? '☀️' : '🌙';
+}
+function saveSettings() {
+  localStorage.setItem('letterLabSettings', JSON.stringify(state));
+}
+function toggleDark() {
+  state.dark = !state.dark;
+  document.body.dataset.dark = state.dark;
+  const qs = sel => document.querySelector(sel);
+  qs('#toggleDark').textContent = state.dark ? '☀️' : '🌙';
+  saveSettings();
+}
+function updateFontSize() {
+  const qs = sel => document.querySelector(sel);
+  qs('#paper').style.fontSize = state.fontSize + 'px';
+}
+
+/* ----------  HELPERS  ---------- */
+const qs = sel => document.querySelector(sel);
+const toast = msg => {
+  const b = document.createElement('div');
+  b.textContent = msg;
+  b.style.cssText = `position:fixed;bottom:20px;right:20px;background:var(--accent);color:#fff;padding:10px 18px;border-radius:var(--radius);font-size:.9rem;z-index:100`;
+  document.body.appendChild(b);
+  setTimeout(() => b.remove(), 2000);
+};
+const play = (snd, vol) => state.soundOn && (snd.volume = vol, snd.play());
+const debounce = (fn, ms) => {
+  let t; return (...a) => (clearTimeout(t), t = setTimeout(() => fn(...a), ms));
+};
+const buildLetter = () => ({
+  id: Date.now(),
+  to: qs('#toInput').value || 'Friend',
+  from: qs('#fromInput').value || 'Me',
+  text: qs('#letterBody').value,
+  preview: qs('#letterBody').value.slice(0, 60),
+  theme: state.theme,
+  date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+});
+const getLetters = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+</script>
+</body>
+</html>
+
+
